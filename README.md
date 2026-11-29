@@ -1,6 +1,14 @@
-# ResumeFit
+# 🍀 ResumeFit
 
-ResumeFit compares a resume with a job description, explains which skills are supported by the resume, and helps rewrite selected bullets without treating the job description as evidence about the candidate.
+ResumeFit helps you tailor an existing resume to a job description. It shows where your experience meets the listed requirements, highlights gaps, and lets you review Claude-assisted rewrites of selected bullets before exporting them to Word.
+
+**[Open the hosted app](https://fiona-resume-fit.streamlit.app/)** (private). The owner and invited viewers can open it after signing in. Anyone else who follows the link will see a Streamlit access page. To try the project without a hosting invitation, use the [local setup](#run-locally) if you have a copy of the source code.
+
+## Try the sample
+
+1. Paste the [sample resume](examples/sample_resume.txt) and [sample job description](examples/sample_job_description.txt) into ResumeFit.
+2. Click **Analyze match** to see 77% keyword coverage, with 5 of 6 required and 1 of 2 preferred requirements matched.
+3. With a Claude API key configured, select bullets to rewrite, compare the suggestions with the originals, and download a Word review document.
 
 ## Why this project exists
 
