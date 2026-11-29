@@ -14,7 +14,7 @@ from resumefit.parser import extract_text
 from resumefit.ui import inject_ios_theme, render_hero
 
 
-st.set_page_config(page_title="ResumeFit", page_icon="🎯", layout="wide")
+st.set_page_config(page_title="ResumeFit", page_icon="🍀", layout="wide")
 inject_ios_theme()
 render_hero()
 
