@@ -19,9 +19,16 @@ render_hero()
 with st.sidebar:
     st.subheader("AI rewrite")
     api_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        try:
+            configured_key = st.secrets.get("ANTHROPIC_API_KEY", "")
+        except FileNotFoundError:
+            configured_key = ""
+        if isinstance(configured_key, str):
+            api_key = configured_key.strip()
     local_server = st.get_option("server.address") in {"localhost", "127.0.0.1", "::1"}
     if api_key:
-        st.caption("Using the Anthropic API key from your environment.")
+        st.caption("Using the configured Anthropic API key.")
     else:
         if local_server:
             try:
@@ -57,7 +64,7 @@ with st.sidebar:
                             st.rerun()
                 st.caption("The key is saved as plain text in a file restricted to your account.")
             else:
-                st.caption("Restart the local app to enable saving. This feature requires a localhost-only server.")
+                st.caption("The key entered here is used for this browser session.")
     st.info("Keyword analysis works without an API key.")
 
 left, right = st.columns(2)

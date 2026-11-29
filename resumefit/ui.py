@@ -29,8 +29,8 @@ def inject_ios_theme() -> None:
             color: var(--rf-ink);
             background: linear-gradient(
                 164deg,
-                #c3bbe2 0%,
-                #cfc3e3 27%,
+                #e5dbf1 0%,
+                #e6daf0 27%,
                 #e8d4df 53%,
                 #f3dcdf 76%,
                 #f6dfdd 100%

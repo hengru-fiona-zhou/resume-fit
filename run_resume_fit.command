@@ -13,4 +13,4 @@ if ! .venv/bin/python -c 'import anthropic, docx, pypdf, streamlit' >/dev/null 2
   .venv/bin/python -m pip install -r requirements.txt
 fi
 
-.venv/bin/python -m streamlit run app.py
+.venv/bin/python -m streamlit run app.py --server.address=localhost

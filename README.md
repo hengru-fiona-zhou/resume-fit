@@ -38,12 +38,16 @@ Or run it manually:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m streamlit run app.py
+python -m streamlit run app.py --server.address=localhost
 ```
 
 Keyword matching works locally without an API key. For Claude rewriting, paste an Anthropic API key into the sidebar. Click **Save key on this device** to reuse it when you reopen the app. The key is stored as plain text in a user-only file outside the repository. On macOS, the file is `~/Library/Application Support/ResumeFit/anthropic_api_key`. Use **Forget saved key** to remove it. Saving and automatic loading are available when the app is bound to localhost. The `ANTHROPIC_API_KEY` environment variable takes precedence when set.
 
 The default rewrite model is `claude-sonnet-5` and can be changed in `resumefit/ai.py`.
+
+## Deploy to Streamlit Community Cloud
+
+Deploy `app.py` from the repository's `main` branch. Keep the app private for personal use. Add `ANTHROPIC_API_KEY` as a top-level entry in the app's Secrets settings to enable rewriting without entering a key each session. A key saved on your Mac is only available to the local app.
 
 ## Run tests
 
