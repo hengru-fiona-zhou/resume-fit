@@ -31,9 +31,9 @@ def inject_ios_theme() -> None:
                 164deg,
                 #c3bbe2 0%,
                 #cfc3e3 27%,
-                #e5cbd9 53%,
-                #f2cbcb 76%,
-                #f9d0b9 100%
+                #e8d4df 53%,
+                #f3dcdf 76%,
+                #f6dfdd 100%
             );
             background-attachment: fixed;
         }
