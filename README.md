@@ -14,6 +14,7 @@ ResumeFit does **not** claim to reproduce an employer's applicant tracking syste
 
 ## Features
 
+- responsive iOS-inspired glass interface with an accessible light palette
 - PDF, DOCX, and plain-text resume parsing
 - editable, alias-aware skill taxonomy
 - separate required and preferred skill coverage
