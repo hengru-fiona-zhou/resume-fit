@@ -29,11 +29,11 @@ def inject_ios_theme() -> None:
             color: var(--rf-ink);
             background: linear-gradient(
                 164deg,
-                #b6acdc 0%,
-                #c4b6dd 27%,
-                #dfbfd2 53%,
-                #efbfbf 76%,
-                #f8c5aa 100%
+                #c3bbe2 0%,
+                #cfc3e3 27%,
+                #e5cbd9 53%,
+                #f2cbcb 76%,
+                #f9d0b9 100%
             );
             background-attachment: fixed;
         }
