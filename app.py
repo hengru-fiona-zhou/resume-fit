@@ -1,8 +1,10 @@
 """Streamlit interface for ResumeFit."""
 
 import os
+from hashlib import sha256
 
 import streamlit as st
+from anthropic import AuthenticationError
 
 from resumefit.ai import rewrite_bullets
 from resumefit.analyzer import analyze_match
@@ -16,42 +18,52 @@ st.set_page_config(page_title="ResumeFit", page_icon="🎯", layout="wide")
 inject_ios_theme()
 render_hero()
 
-with st.sidebar:
-    st.subheader("AI rewrite")
-    api_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
-    if not api_key:
-        try:
-            configured_key = st.secrets.get("ANTHROPIC_API_KEY", "")
-        except FileNotFoundError:
-            configured_key = ""
-        if isinstance(configured_key, str):
-            api_key = configured_key.strip()
-    local_server = st.get_option("server.address") in {"localhost", "127.0.0.1", "::1"}
-    if api_key:
-        st.caption("Using the configured Anthropic API key.")
-    else:
-        if local_server:
+
+def use_temporary_api_key() -> None:
+    session_key = st.session_state.get("hosted_key_input", "").strip()
+    if session_key:
+        st.session_state["temporary_api_key"] = session_key
+        st.session_state.pop("hosted_auth_failed", None)
+
+
+configured_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+if not configured_key:
+    try:
+        secret = st.secrets.get("ANTHROPIC_API_KEY", "")
+    except FileNotFoundError:
+        secret = ""
+    if isinstance(secret, str):
+        configured_key = secret.strip()
+
+local_server = st.get_option("server.address") in {"localhost", "127.0.0.1", "::1"}
+api_key = configured_key
+
+if local_server:
+    with st.sidebar:
+        st.subheader("AI rewrite")
+        if api_key:
+            st.caption("Using the configured Anthropic API key.")
+        else:
             try:
                 api_key = load_api_key()
             except (OSError, UnicodeError):
                 st.warning("Couldn't read the saved key. You can enter one below.")
 
-        if api_key:
-            st.caption("Using the Anthropic API key saved on this device.")
-            if st.button("Forget saved key"):
-                try:
-                    forget_api_key()
-                except OSError:
-                    st.error("Couldn't remove the saved key. Check your local file permissions.")
-                else:
-                    st.rerun()
-        else:
-            api_key = st.text_input(
-                "Anthropic API key",
-                type="password",
-                help="Used only when you click Rewrite selected bullets.",
-            ).strip()
-            if local_server:
+            if api_key:
+                st.caption("Using the Anthropic API key saved on this device.")
+                if st.button("Forget saved key"):
+                    try:
+                        forget_api_key()
+                    except OSError:
+                        st.error("Couldn't remove the saved key. Check your local file permissions.")
+                    else:
+                        st.rerun()
+            else:
+                api_key = st.text_input(
+                    "Anthropic API key",
+                    type="password",
+                    help="Used only when you click Rewrite selected bullets.",
+                ).strip()
                 if st.button("Save key on this device"):
                     if not api_key:
                         st.error("Enter an Anthropic API key first.")
@@ -63,9 +75,24 @@ with st.sidebar:
                         else:
                             st.rerun()
                 st.caption("The key is saved as plain text in a file restricted to your account.")
-            else:
-                st.caption("The key entered here is used for this browser session.")
-    st.info("Keyword analysis works without an API key.")
+        st.info("Keyword analysis works without an API key.")
+else:
+    # Compare fingerprints so a newly configured key can replace a rejected one.
+    configured_fingerprint = sha256(configured_key.encode()).digest() if configured_key else None
+    rejected_fingerprint = st.session_state.get("rejected_configured_key")
+    temporary_key = st.session_state.get("temporary_api_key", "")
+    api_key = temporary_key or (configured_key if configured_fingerprint != rejected_fingerprint else "")
+    if not api_key:
+        with st.sidebar:
+            st.subheader("AI rewrite")
+            if st.session_state.get("hosted_auth_failed"):
+                st.warning("Claude rejected the API key. It may have expired or been revoked.")
+            st.write("To save your key once, add `ANTHROPIC_API_KEY` in Streamlit’s app settings under **Secrets**.")
+            with st.form("temporary_ai_key", clear_on_submit=True):
+                st.text_input("Anthropic API key", type="password", key="hosted_key_input")
+                if st.form_submit_button("Use for this session", on_click=use_temporary_api_key):
+                    st.error("Enter an Anthropic API key first.")
+            st.info("Keyword analysis works without an API key.")
 
 left, right = st.columns(2)
 with left:
@@ -161,6 +188,16 @@ if result is not None:
                             bullets=selected_bullets,
                         )
                     st.session_state["rewrites"] = rewrites
+                except AuthenticationError:
+                    if local_server:
+                        st.error("Claude rejected the API key. Check or replace it in the sidebar.")
+                    else:
+                        if temporary_key:
+                            st.session_state.pop("temporary_api_key", None)
+                        else:
+                            st.session_state["rejected_configured_key"] = configured_fingerprint
+                        st.session_state["hosted_auth_failed"] = True
+                        st.rerun()
                 except Exception as exc:
                     st.error("Claude rewrite failed: {}".format(exc))
             if not api_key.strip():

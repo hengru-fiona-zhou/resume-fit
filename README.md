@@ -47,7 +47,7 @@ The default rewrite model is `claude-sonnet-5` and can be changed in `resumefit/
 
 ## Deploy to Streamlit Community Cloud
 
-Deploy `app.py` from the repository's `main` branch. Keep the app private for personal use. Add `ANTHROPIC_API_KEY` as a top-level entry in the app's Secrets settings to enable rewriting without entering a key each session. A key saved on your Mac is only available to the local app.
+Deploy `app.py` from the repository's `main` branch. Keep the app private for personal use. Add `ANTHROPIC_API_KEY` as a top-level entry in the app's Secrets settings to enable rewriting without entering a key each session. The API key sidebar stays hidden when a key is configured and returns if Claude rejects that key. Update the saved value in Secrets when you replace it. A key saved on your Mac is only available to the local app.
 
 ## Run tests
 
