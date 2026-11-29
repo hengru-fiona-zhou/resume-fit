@@ -8,7 +8,7 @@ from resumefit.ai import rewrite_bullets
 from resumefit.analyzer import analyze_match
 from resumefit.exporter import build_review_docx
 from resumefit.parser import extract_text
-from resumefit.ui import inject_ios_theme, render_hero, render_sidebar_brand, step_label
+from resumefit.ui import inject_ios_theme, render_hero
 
 
 st.set_page_config(page_title="ResumeFit", page_icon="🎯", layout="wide")
@@ -16,7 +16,6 @@ inject_ios_theme()
 render_hero()
 
 with st.sidebar:
-    render_sidebar_brand()
     st.subheader("AI rewrite")
     api_key = st.text_input(
         "Anthropic API key",
@@ -28,8 +27,7 @@ with st.sidebar:
 
 left, right = st.columns(2)
 with left:
-    with st.container(border=True):
-        step_label(1, "Your experience")
+    with st.container(key="rf-resume"):
         st.subheader("Add your resume")
         uploaded_file = st.file_uploader("Upload PDF, DOCX, or TXT", type=["pdf", "docx", "txt"])
         pasted_resume = st.text_area(
@@ -39,13 +37,12 @@ with left:
         )
 
 with right:
-    with st.container(border=True):
-        step_label(2, "Target role")
+    with st.container(key="rf-role"):
         st.subheader("Paste the job description")
         job_title = st.text_input("Role label (optional)", placeholder="Quantitative Analyst")
         job_description = st.text_area(
             "Job description",
-            height=330,
+            height=288,
             placeholder="Paste the full job description here...",
         )
 
@@ -56,7 +53,7 @@ def current_resume_text() -> str:
     return pasted_resume.strip()
 
 
-if st.button("Analyze match", type="primary", use_container_width=True):
+if st.button("Analyze match", type="primary"):
     try:
         resume_text = current_resume_text()
         result = analyze_match(resume_text, job_description)
@@ -70,9 +67,7 @@ if st.button("Analyze match", type="primary", use_container_width=True):
 
 result = st.session_state.get("analysis")
 if result is not None:
-    st.divider()
-    with st.container(border=True):
-        step_label(3, "Fit overview")
+    with st.container(key="rf-report"):
         st.subheader("Match report")
         score_col, required_col, preferred_col = st.columns([1, 1, 1])
         score_col.metric("Explainable match", "{}%".format(result.score))
@@ -103,8 +98,7 @@ if result is not None:
             for suggestion in result.suggestions:
                 st.write("- " + suggestion)
 
-    with st.container(border=True):
-        step_label(4, "Truthful refinement")
+    with st.container(key="rf-bullets"):
         st.subheader("Select bullets to improve")
         if not result.relevant_bullets:
             st.info("No matching resume bullets were detected. Try pasting a text-based resume or expanding the skill taxonomy.")
@@ -132,8 +126,6 @@ if result is not None:
 
 rewrites = st.session_state.get("rewrites")
 if rewrites:
-    st.divider()
-    step_label(5, "Final review")
     st.subheader("Review every proposed change")
     for index, item in enumerate(rewrites, start=1):
         with st.expander("Suggestion {}".format(index), expanded=True):
