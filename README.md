@@ -1,0 +1,90 @@
+# ResumeFit
+
+ResumeFit compares a resume with a job description, explains which skills are supported by the resume, and helps rewrite selected bullets without treating the job description as evidence about the candidate.
+
+## Why this project exists
+
+Tailoring a resume is useful, but common keyword tools have two problems: their scores are opaque, and generative tools may turn a job requirement into a skill the candidate never had. ResumeFit separates the workflow into three reviewable steps:
+
+1. extract required and preferred skills from the job description;
+2. show matched and missing evidence with a transparent score;
+3. rewrite only user-selected source bullets and flag obvious new claims.
+
+ResumeFit does **not** claim to reproduce an employer's applicant tracking system or predict whether a candidate will be interviewed.
+
+## Features
+
+- PDF, DOCX, and plain-text resume parsing
+- editable, alias-aware skill taxonomy
+- separate required and preferred skill coverage
+- simple alternative requirements such as `Power BI or Tableau` count as one unit
+- explainable weighted match score
+- ranking of the most relevant existing resume bullets
+- optional Claude-assisted bullet rewriting
+- checks for newly introduced numbers and known skills
+- downloadable DOCX rewrite-review report
+- unit tests for matching and truthfulness checks
+
+## Run locally
+
+Python 3.9 or newer is required.
+
+On macOS, double-click `run_resume_fit.command`. The first launch creates a private environment and installs the dependencies. If macOS blocks it, right-click the file, choose **Open**, and confirm once.
+
+Or run it manually:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Keyword matching works locally without an API key. To use Claude rewriting, paste an Anthropic API key into the app sidebar. The app does not save it. The current default rewrite model is `claude-sonnet-5` and can be changed in `resumefit/ai.py`.
+
+## Run tests
+
+```bash
+python -m pip install -e ".[dev]"
+pytest -q
+```
+
+## Scoring
+
+When both categories exist, required-skill coverage contributes 80% and preferred-skill coverage contributes 20%:
+
+```text
+score = 80 × required matches / required skills
+      + 20 × preferred matches / preferred skills
+```
+
+If the job description has only one category, that category receives the full weight. This score is intentionally simple and inspectable.
+
+## Privacy and limitations
+
+- Uploaded files are processed inside the running Streamlit session.
+- Resume and job-description text are sent to Anthropic only after the user explicitly clicks the Claude rewrite button.
+- Skill extraction is taxonomy-based and can miss unfamiliar terminology.
+- The rewrite validator catches obvious new numbers and known technical skills, not every possible factual change.
+- Every generated sentence must be reviewed by the candidate.
+
+## Project structure
+
+```text
+app.py                  Streamlit interface
+resumefit/analyzer.py   skill extraction, classification, and scoring
+resumefit/parser.py     PDF, DOCX, and TXT parsing
+resumefit/ai.py         Claude integration and rewrite validation
+resumefit/exporter.py   DOCX review export
+tests/                  unit tests
+examples/               safe sample inputs
+```
+
+## Next steps
+
+- evaluate extraction against a labeled set of job descriptions;
+- allow users to edit the skill taxonomy in the interface;
+- preserve a selected resume template during export;
+- add semantic matching for related skills while keeping explanations visible;
+- compare original and tailored versions with a structured diff.
+

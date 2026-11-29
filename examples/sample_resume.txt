@@ -1,0 +1,12 @@
+FIONA EXAMPLE
+
+Data Analyst Intern
+- Queried and prepared banking data using SQL for recurring analysis.
+- Built interactive Power BI dashboards to communicate trends and KPIs to decision-makers.
+- Investigated missing data and documented data-quality limitations.
+
+Independent Research Project
+- Analyzed more than 3,000 survey selections in R using Best-Worst Scaling scores.
+- Implemented a conditional logistic regression model and compared model-based and descriptive rankings.
+- Presented findings, assumptions, and limitations in a written report and oral presentation.
+

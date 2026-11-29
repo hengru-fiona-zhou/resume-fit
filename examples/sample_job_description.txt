@@ -1,0 +1,10 @@
+We are hiring a Data Analyst.
+
+Requirements:
+- Experience with SQL, Python, and data analysis.
+- Ability to build dashboards in Power BI or Tableau.
+- Strong data visualization and communication skills.
+
+Preferred:
+- Experience with statistical modeling and AWS is a nice to have.
+
