@@ -12,23 +12,23 @@ def inject_ios_theme() -> None:
             color-scheme: light;
             --rf-font: -apple-system, BlinkMacSystemFont, "SF Pro Text",
                 "Helvetica Neue", system-ui, sans-serif;
-            --rf-ink: #242932;
-            --rf-muted: #555f6d;
-            --rf-blue: #d5ecfb;
-            --rf-pink: #fbe1ea;
-            --rf-focus: #5685a5;
-            --rf-edge: rgba(89, 111, 136, .17);
+            --rf-ink: #2e2733;
+            --rf-muted: #635565;
+            --rf-lavender: #e7d5f1;
+            --rf-pink: #f2d2e4;
+            --rf-focus: #79528d;
+            --rf-edge: rgba(123, 80, 130, .21);
             --rf-sheen: inset 0 1px 0 rgba(255, 255, 255, .92);
-            --rf-shadow: 0 8px 28px rgba(49, 64, 86, .065);
+            --rf-shadow: 0 8px 28px rgba(84, 47, 91, .08);
         }
 
         .stApp {
             font-family: var(--rf-font);
             color: var(--rf-ink);
             background:
-                radial-gradient(ellipse 26rem 20rem at 18% 5%, #e9f5fd 0%, transparent 100%),
-                radial-gradient(ellipse 29rem 22rem at 93% 19%, #fcecf2 0%, transparent 100%),
-                #fafbfd;
+                radial-gradient(ellipse 27rem 23rem at 17% 6%, #ebdaf5 0%, transparent 100%),
+                radial-gradient(ellipse 32rem 25rem at 94% 17%, #f5d8e8 0%, transparent 100%),
+                #fcf8fc;
             background-attachment: fixed;
         }
 
@@ -78,8 +78,8 @@ def inject_ios_theme() -> None:
             padding: clamp(1.4rem, 4vw, 2.6rem);
             margin-bottom: 1rem;
             background-image:
-                radial-gradient(ellipse at 95% 0%, rgba(251, 225, 234, .75), transparent 55%),
-                radial-gradient(ellipse at 0% 100%, rgba(213, 236, 251, .5), transparent 50%);
+                radial-gradient(ellipse at 95% 0%, rgba(242, 210, 228, .84), transparent 55%),
+                radial-gradient(ellipse at 0% 100%, rgba(231, 213, 241, .72), transparent 55%);
         }
 
         .rf-intro h1 {
@@ -102,7 +102,7 @@ def inject_ios_theme() -> None:
             padding: clamp(1rem, 2.5vw, 1.55rem);
         }
 
-        .st-key-rf-role { border-color: rgba(169, 114, 137, .19); }
+        .st-key-rf-role { border-color: rgba(159, 86, 125, .24); }
 
         :is([data-baseweb="input"], [data-baseweb="textarea"],
             [data-testid="stFileUploaderDropzone"]) {
@@ -119,7 +119,7 @@ def inject_ios_theme() -> None:
 
         :is([data-baseweb="input"], [data-baseweb="textarea"]):focus-within {
             border-color: var(--rf-focus);
-            box-shadow: 0 0 0 3px var(--rf-blue);
+            box-shadow: 0 0 0 3px var(--rf-lavender);
         }
 
         :is([data-testid="stButton"], [data-testid="stDownloadButton"],
@@ -136,8 +136,8 @@ def inject_ios_theme() -> None:
 
         [data-testid="stButton"] button[kind="primary"] {
             min-height: 2.75rem;
-            background: var(--rf-blue);
-            border-color: rgba(86, 133, 165, .26);
+            background: var(--rf-lavender);
+            border-color: rgba(121, 82, 141, .32);
         }
 
         :is([data-testid="stButton"], [data-testid="stDownloadButton"],
@@ -186,7 +186,7 @@ def inject_ios_theme() -> None:
             padding: .25rem;
             border: 1px solid var(--rf-edge);
             border-radius: 15px;
-            background: rgba(239, 245, 250, .72);
+            background: rgba(237, 223, 244, .66);
         }
 
         [data-baseweb="tab"] {
@@ -199,7 +199,7 @@ def inject_ios_theme() -> None:
         [data-baseweb="tab"][aria-selected="true"] {
             background: rgba(255, 255, 255, .93);
             color: var(--rf-ink);
-            box-shadow: 0 1px 5px rgba(49, 64, 86, .12);
+            box-shadow: 0 1px 5px rgba(84, 47, 91, .14);
         }
 
         [data-baseweb="tab-highlight"],
@@ -211,7 +211,7 @@ def inject_ios_theme() -> None:
         }
 
         [data-testid="stExpander"] summary:hover {
-            background: rgba(213, 236, 251, .38);
+            background: rgba(231, 213, 241, .46);
         }
 
         [data-testid="stCheckbox"] {
@@ -219,13 +219,13 @@ def inject_ios_theme() -> None:
             border-radius: 12px;
         }
 
-        [data-testid="stCheckbox"]:hover { background: rgba(213, 236, 251, .32); }
+        [data-testid="stCheckbox"]:hover { background: rgba(231, 213, 241, .4); }
 
         [data-testid="stAlert"] [data-baseweb="notification"] { border-radius: 14px; }
 
         [data-testid="stSidebar"] [data-baseweb="notification"] {
             border: 1px solid var(--rf-edge);
-            background: rgba(213, 236, 251, .38);
+            background: rgba(231, 213, 241, .46);
             color: var(--rf-ink);
         }
 

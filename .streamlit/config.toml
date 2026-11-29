@@ -1,10 +1,13 @@
 [theme]
 base = "light"
-primaryColor = "#426B88"
-backgroundColor = "#FAFBFD"
-secondaryBackgroundColor = "#F2F6FA"
-textColor = "#242932"
+primaryColor = "#79528D"
+backgroundColor = "#FCF8FC"
+secondaryBackgroundColor = "#F5EDF7"
+textColor = "#2E2733"
 font = "sans serif"
+
+[server]
+address = "localhost"
 
 [client]
 showErrorDetails = "stacktrace"

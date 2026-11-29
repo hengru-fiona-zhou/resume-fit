@@ -41,7 +41,9 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Keyword matching works locally without an API key. To use Claude rewriting, paste an Anthropic API key into the app sidebar. The app does not save it. The current default rewrite model is `claude-sonnet-5` and can be changed in `resumefit/ai.py`.
+Keyword matching works locally without an API key. For Claude rewriting, paste an Anthropic API key into the sidebar. Click **Save key on this device** to reuse it when you reopen the app. The key is stored as plain text in a user-only file outside the repository. On macOS, the file is `~/Library/Application Support/ResumeFit/anthropic_api_key`. Use **Forget saved key** to remove it. Saving and automatic loading are available when the app is bound to localhost. The `ANTHROPIC_API_KEY` environment variable takes precedence when set.
+
+The default rewrite model is `claude-sonnet-5` and can be changed in `resumefit/ai.py`.
 
 ## Run tests
 

@@ -7,6 +7,7 @@ import streamlit as st
 from resumefit.ai import rewrite_bullets
 from resumefit.analyzer import analyze_match
 from resumefit.exporter import build_review_docx
+from resumefit.local_settings import forget_api_key, load_api_key, save_api_key
 from resumefit.parser import extract_text
 from resumefit.ui import inject_ios_theme, render_hero
 
@@ -17,13 +18,47 @@ render_hero()
 
 with st.sidebar:
     st.subheader("AI rewrite")
-    api_key = st.text_input(
-        "Anthropic API key",
-        value=os.getenv("ANTHROPIC_API_KEY", ""),
-        type="password",
-        help="Used only when you click Rewrite selected bullets.",
-    )
-    st.info("Keyword analysis works without an API key. Your key is not saved by this app.")
+    api_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+    local_server = st.get_option("server.address") in {"localhost", "127.0.0.1", "::1"}
+    if api_key:
+        st.caption("Using the Anthropic API key from your environment.")
+    else:
+        if local_server:
+            try:
+                api_key = load_api_key()
+            except (OSError, UnicodeError):
+                st.warning("Couldn't read the saved key. You can enter one below.")
+
+        if api_key:
+            st.caption("Using the Anthropic API key saved on this device.")
+            if st.button("Forget saved key"):
+                try:
+                    forget_api_key()
+                except OSError:
+                    st.error("Couldn't remove the saved key. Check your local file permissions.")
+                else:
+                    st.rerun()
+        else:
+            api_key = st.text_input(
+                "Anthropic API key",
+                type="password",
+                help="Used only when you click Rewrite selected bullets.",
+            ).strip()
+            if local_server:
+                if st.button("Save key on this device"):
+                    if not api_key:
+                        st.error("Enter an Anthropic API key first.")
+                    else:
+                        try:
+                            save_api_key(api_key)
+                        except OSError:
+                            st.error("Couldn't save the key. You can still use it in this session.")
+                        else:
+                            st.rerun()
+                st.caption("The key is saved as plain text in a file restricted to your account.")
+            else:
+                st.caption("Restart the local app to enable saving. This feature requires a localhost-only server.")
+    st.info("Keyword analysis works without an API key.")
 
 left, right = st.columns(2)
 with left:
