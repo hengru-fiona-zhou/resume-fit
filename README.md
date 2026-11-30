@@ -41,7 +41,7 @@ ResumeFit does **not** claim to reproduce an employer's applicant tracking syste
 
 Python 3.9 or newer is required.
 
-Install [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) for the local Word-page preview. ResumeFit looks for `soffice` on your path or in the standard macOS application folder.
+Install [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) and Poppler (`brew install poppler` on macOS) for the local Word-page preview. ResumeFit looks for `soffice` on your path or in the standard macOS application folder.
 
 On macOS, double-click `run_resume_fit.command`. The first launch creates a private environment and installs the dependencies. If macOS blocks it, right-click the file, choose **Open**, and confirm once.
 

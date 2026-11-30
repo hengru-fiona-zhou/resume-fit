@@ -130,7 +130,7 @@ def reset_draft(resume_text, included) -> None:
     if source is not None:
         st.session_state["draft_paragraphs"] = apply_docx_rewrites(source, included)
         st.session_state["word_review_version"] = st.session_state.get("word_review_version", 0) + 1
-        st.session_state.pop("word_preview", None)
+        st.session_state.pop("word_page_preview", None)
     else:
         st.session_state["draft_text"] = apply_rewrites(resume_text, included)
     st.session_state.pop("prepared_export", None)
@@ -153,7 +153,7 @@ if st.button("Analyze match", type="primary"):
         st.session_state.pop("rewrites", None)
         st.session_state.pop("draft_text", None)
         st.session_state.pop("draft_paragraphs", None)
-        st.session_state.pop("word_preview", None)
+        st.session_state.pop("word_page_preview", None)
         st.session_state.pop("prepared_export", None)
     except Exception as exc:
         st.error(str(exc))
@@ -294,8 +294,9 @@ if rewrites:
             reset_draft(resume_text, included)
 
         document = None
+        download_area = st
         if original_docx is not None:
-            document = render_word_review(original_docx)
+            document, download_area = render_word_review(original_docx)
         else:
             editor_key = f"cv_editor_{revision}"
             if rebuild or editor_key not in st.session_state:
@@ -321,7 +322,7 @@ if rewrites:
             stem = Path(upload[0]).stem if upload else "resume"
             role = re.sub(r"[^\w-]+", "-", job_title).strip("-")[:60]
             filename = f"{stem}_{role}_tailored.docx" if role else f"{stem}_tailored.docx"
-            st.download_button(
+            download_area.download_button(
                 "Download tailored CV (.docx)",
                 data=document,
                 file_name=filename,

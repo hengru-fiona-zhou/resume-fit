@@ -1,17 +1,13 @@
-"""Render a DOCX draft to paginated PDF on the app server."""
+"""Render Word pages at a resolution suitable for the review window."""
 
 import shutil
 import subprocess
-from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Tuple
 
-from pypdf import PdfReader
-from pypdf.errors import PdfReadError
 
-
-def render_word_pages(docx: bytes) -> Tuple[bytes, int]:
+def render_word_pages(docx: bytes) -> Tuple[bytes, ...]:
     """Use Writer to lay out the same Word file that the user can download."""
     converter = shutil.which("soffice") or shutil.which("libreoffice")
     mac_app = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
@@ -19,11 +15,21 @@ def render_word_pages(docx: bytes) -> Tuple[bytes, int]:
         converter = str(mac_app)
     if not converter:
         raise RuntimeError("Install LibreOffice to display Word pages on this server.")
+    rasterizer = shutil.which("pdftoppm")
+    if not rasterizer:
+        raise RuntimeError("Install Poppler to display Word pages on this server.")
 
     with TemporaryDirectory(prefix="resumefit-preview-") as directory:
         workspace = Path(directory)
         source = workspace / "resume.docx"
         source.write_bytes(docx)
+        options = {
+            "check": True,
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "timeout": 35,
+        }
 
         # Each conversion has its own profile, so concurrent sessions stay independent.
         try:
@@ -39,15 +45,17 @@ def render_word_pages(docx: bytes) -> Tuple[bytes, int]:
                     str(workspace),
                     str(source),
                 ],
-                check=True,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=35,
+                **options,
             )
-            pdf = source.with_suffix(".pdf").read_bytes()
-            page_count = len(PdfReader(BytesIO(pdf)).pages)
-        except (OSError, subprocess.SubprocessError, PdfReadError) as exc:
+            subprocess.run(
+                [rasterizer, "-png", "-scale-to", "1650", str(source.with_suffix(".pdf")), str(workspace / "page")],
+                **options,
+            )
+            files = sorted(workspace.glob("page-*.png"), key=lambda path: int(path.stem.rsplit("-", 1)[-1]))
+            images = tuple(path.read_bytes() for path in files)
+            if not images:
+                raise OSError("Page conversion produced no images.")
+        except (OSError, subprocess.SubprocessError) as exc:
             raise RuntimeError("Couldn't render the Word pages. Try refreshing the preview.") from exc
 
-    return pdf, page_count
+    return images

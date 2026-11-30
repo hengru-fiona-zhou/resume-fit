@@ -1,15 +1,13 @@
 """Paginated document review and paragraph editing for Word uploads."""
 
-from importlib.util import find_spec
-
 import streamlit as st
 
 from .exporter import build_docx_from_paragraphs
 from .word_preview import render_word_pages
 
 
-def render_word_review(original_docx: bytes) -> bytes:
-    """Show the current Word draft and return its exact, template-preserving bytes."""
+def render_word_review(original_docx: bytes):
+    """Show the Word draft and return its bytes and the editor column for downloading."""
     source = st.session_state["source_paragraphs"]
     draft = st.session_state["draft_paragraphs"]
     version = st.session_state["word_review_version"]
@@ -42,26 +40,28 @@ def render_word_review(original_docx: bytes) -> bytes:
     with pages:
         with st.container(key="rf-word-pages"):
             st.markdown("**Document preview**")
-            preview = st.session_state.get("word_preview")
+            preview = st.session_state.get("word_page_preview")
             if preview is None or preview[0] != draft:
                 with st.spinner("Laying out the Word pages…"):
                     document = build_docx_from_paragraphs(original_docx, draft)
                     try:
-                        if find_spec("streamlit_pdf") is None:
-                            raise RuntimeError("Install ResumeFit's dependencies to display Word pages.")
-                        pdf, count = render_word_pages(document)
-                        preview = (draft, document, pdf, count, None)
+                        images = render_word_pages(document)
+                        preview = (draft, document, images, None)
                     except RuntimeError as exc:
-                        preview = (draft, document, None, 0, str(exc))
-                    st.session_state["word_preview"] = preview
+                        preview = (draft, document, (), str(exc))
+                    st.session_state["word_page_preview"] = preview
 
-            _, document, pdf, count, error = preview
-            if pdf:
+            _, document, images, error = preview
+            if images:
+                count = len(images)
                 st.caption(f"{count} {'page' if count == 1 else 'pages'} · Word layout")
-                st.pdf(pdf, height=760, key=f"word_pages_{version}")
+                with st.container(height=730, border=False, key="rf-word-scroll"):
+                    for number, image in enumerate(images, 1):
+                        st.caption(f"Page {number} of {count}")
+                        st.image(image, width="stretch", output_format="PNG")
             else:
                 st.info(error)
                 if st.button("Refresh preview"):
-                    st.session_state.pop("word_preview", None)
+                    st.session_state.pop("word_page_preview", None)
                     st.rerun()
-    return document
+    return document, editor

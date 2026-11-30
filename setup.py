@@ -8,7 +8,7 @@ setup(
     packages=find_packages(),
     python_requires=">=3.9",
     install_requires=[
-        "streamlit[pdf]>=1.49,<2",
+        "streamlit>=1.49,<2",
         "anthropic>=0.40,<3",
         "pypdf>=5,<7",
         "python-docx>=1.1,<2",

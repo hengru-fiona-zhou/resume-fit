@@ -246,6 +246,12 @@ def inject_ios_theme() -> None:
             background: rgba(255, 255, 255, .32);
         }
 
+        .st-key-rf-word-scroll [data-testid="stImage"] img {
+            border: 1px solid var(--rf-rim);
+            border-radius: 3px;
+            box-shadow: var(--rf-shadow);
+        }
+
         @media (max-width: 760px) {
             [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
             [data-testid="stHorizontalBlock"]:has(:is(.st-key-rf-resume, .st-key-rf-word-pages)) {
