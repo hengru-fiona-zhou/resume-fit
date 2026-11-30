@@ -11,6 +11,8 @@ ResumeFit helps you tailor an existing resume to a job description. It shows whe
 3. With a Claude API key configured, select bullets and click **Rewrite selected bullets with Claude**. Suggestions with warnings start unchecked. Open **Compare rewrites with the originals** to change which suggestions go into the draft.
 4. Review and edit the full CV in the app, then click **Prepare Word download** and **Download tailored CV (.docx)**.
 
+For DOCX uploads, review the paginated **Document preview**, select a paragraph, and click **Apply edit** to update the preview. **Download tailored CV (.docx)** saves the current draft using the uploaded template.
+
 ## Why this project exists
 
 Tailoring a resume is useful, but common keyword tools have two problems: their scores are opaque, and generative tools may turn a job requirement into a skill the candidate never had. ResumeFit separates the workflow into three reviewable steps:
@@ -32,12 +34,14 @@ ResumeFit does **not** claim to reproduce an employer's applicant tracking syste
 - ranking of the most relevant existing resume bullets
 - optional Claude-assisted bullet rewriting
 - checks for newly introduced numbers and known skills
-- full-resume editing and tailored Word export
+- paginated DOCX preview, paragraph editing, and template-preserving export
 - unit tests for matching and truthfulness checks
 
 ## Run locally
 
 Python 3.9 or newer is required.
+
+Install [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) for the local Word-page preview. ResumeFit looks for `soffice` on your path or in the standard macOS application folder.
 
 On macOS, double-click `run_resume_fit.command`. The first launch creates a private environment and installs the dependencies. If macOS blocks it, right-click the file, choose **Open**, and confirm once.
 
@@ -80,7 +84,7 @@ If the job description has only one category, that category receives the full we
 
 - Uploaded files are processed inside the running Streamlit session.
 - Resume and job-description text are sent to Anthropic only after the user explicitly clicks the Claude rewrite button.
-- Word uploads retain their original template for text edits that keep the existing line structure. PDF, text, and Word drafts with structural line changes use a standard Word layout.
+- Word edits keep the uploaded template. The preview uses LibreOffice, and pagination can change with text length or font availability. PDF and text drafts use a standard Word layout.
 - Skill extraction is taxonomy-based and can miss unfamiliar terminology.
 - The rewrite validator catches obvious new numbers and known technical skills, not every possible factual change.
 - Every generated sentence must be reviewed by the candidate.

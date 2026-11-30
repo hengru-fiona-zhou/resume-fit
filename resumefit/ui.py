@@ -239,12 +239,19 @@ def inject_ios_theme() -> None:
 
         .stApp [data-testid="stCaptionContainer"] p { color: var(--rf-muted); }
 
+        .st-key-rf-word-pages {
+            padding: 1rem;
+            border: 1px solid var(--rf-rim);
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .32);
+        }
+
         @media (max-width: 760px) {
             [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
-            [data-testid="stHorizontalBlock"]:has(.st-key-rf-resume) {
+            [data-testid="stHorizontalBlock"]:has(:is(.st-key-rf-resume, .st-key-rf-word-pages)) {
                 flex-wrap: wrap;
             }
-            [data-testid="stHorizontalBlock"]:has(.st-key-rf-resume) > [data-testid="stColumn"] {
+            [data-testid="stHorizontalBlock"]:has(:is(.st-key-rf-resume, .st-key-rf-word-pages)) > [data-testid="stColumn"] {
                 flex: 1 1 100%;
                 min-width: 0;
             }

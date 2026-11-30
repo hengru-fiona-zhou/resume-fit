@@ -3,7 +3,7 @@
 import re
 from difflib import SequenceMatcher
 from io import BytesIO
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from .parser import docx_paragraphs, resume_bullet_text
 
@@ -17,6 +17,18 @@ def apply_rewrites(resume_text: str, replacements: Dict[int, str]) -> str:
         start = len(line.rstrip()) - len(source)
         lines[index] = line[:start] + " ".join(rewrite.splitlines()).strip() + line[start + len(source):]
     return "\n".join(lines)
+
+
+def apply_docx_rewrites(paragraphs: Sequence[str], replacements: Dict[int, str]) -> tuple:
+    """Map line-based rewrites back to the original paragraph boundaries."""
+    lines = apply_rewrites("\n".join(paragraphs), replacements).split("\n")
+    edited = []
+    offset = 0
+    for paragraph in paragraphs:
+        end = offset + paragraph.count("\n") + 1
+        edited.append("\n".join(lines[offset:end]))
+        offset = end
+    return tuple(edited)
 
 
 def _edit_paragraph(paragraph, text: str) -> None:
@@ -70,6 +82,23 @@ def _edit_paragraph(paragraph, text: str) -> None:
             for child in list(contents):
                 node.addprevious(child)
             node.getparent().remove(node)
+
+
+def build_docx_from_paragraphs(original_docx: bytes, edited: Sequence[str]) -> bytes:
+    """Edit text in-place in a copy of the source DOCX, including soft line breaks."""
+    from docx import Document
+
+    document = Document(BytesIO(original_docx))
+    paragraphs = list(docx_paragraphs(document))
+    if len(paragraphs) != len(edited):
+        raise ValueError("The edited paragraphs do not match the uploaded Word document.")
+    if all(paragraph.text == text for paragraph, text in zip(paragraphs, edited)):
+        return original_docx
+    for paragraph, text in zip(paragraphs, edited):
+        _edit_paragraph(paragraph, text)
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
 
 
 def build_tailored_docx(draft: str, original_docx: Optional[bytes] = None) -> Tuple[bytes, bool]:

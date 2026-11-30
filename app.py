@@ -11,10 +11,11 @@ from anthropic import AuthenticationError
 
 from resumefit.ai import rewrite_bullets
 from resumefit.analyzer import analyze_match
-from resumefit.exporter import apply_rewrites, build_tailored_docx
+from resumefit.exporter import apply_docx_rewrites, apply_rewrites, build_tailored_docx
 from resumefit.local_settings import forget_api_key, load_api_key, save_api_key
-from resumefit.parser import extract_text, resume_bullet_text
+from resumefit.parser import extract_text, read_docx_paragraphs, resume_bullet_text
 from resumefit.ui import inject_ios_theme, render_hero
+from resumefit.word_review import render_word_review
 
 
 st.set_page_config(page_title="ResumeFit", page_icon="🍀", layout="wide")
@@ -121,19 +122,38 @@ with right:
 
 upload = (uploaded_file.name, uploaded_file.getvalue()) if uploaded_file is not None else None
 inputs = (upload, pasted_resume.strip() if upload is None else "", job_description)
+original_docx = upload[1] if upload and Path(upload[0]).suffix.lower() == ".docx" else None
+
+
+def reset_draft(resume_text, included) -> None:
+    source = st.session_state["source_paragraphs"]
+    if source is not None:
+        st.session_state["draft_paragraphs"] = apply_docx_rewrites(source, included)
+        st.session_state["word_review_version"] = st.session_state.get("word_review_version", 0) + 1
+        st.session_state.pop("word_preview", None)
+    else:
+        st.session_state["draft_text"] = apply_rewrites(resume_text, included)
+    st.session_state.pop("prepared_export", None)
 
 
 if st.button("Analyze match", type="primary"):
     try:
-        resume_text = extract_text(*upload) if upload else pasted_resume.strip()
+        source = read_docx_paragraphs(original_docx) if original_docx is not None else None
+        if source is not None:
+            resume_text = "\n".join(source)
+        else:
+            resume_text = extract_text(*upload) if upload else pasted_resume.strip()
         resume_text = resume_text.replace("\r\n", "\n").replace("\r", "\n")
         result = analyze_match(resume_text, job_description)
         st.session_state["resume_text"] = resume_text
+        st.session_state["source_paragraphs"] = source
         st.session_state["analysis_inputs"] = inputs
         st.session_state["analysis"] = result
         st.session_state["analysis_revision"] = st.session_state.get("analysis_revision", 0) + 1
         st.session_state.pop("rewrites", None)
         st.session_state.pop("draft_text", None)
+        st.session_state.pop("draft_paragraphs", None)
+        st.session_state.pop("word_preview", None)
         st.session_state.pop("prepared_export", None)
     except Exception as exc:
         st.error(str(exc))
@@ -195,7 +215,7 @@ if result is not None:
                 if st.checkbox(label, value=index < 3, key=f"bullet_{analysis_revision}_{line_index}"):
                     selected_bullets[line_index] = bullet
 
-            has_draft = "draft_text" in st.session_state
+            has_draft = "rewrites" in st.session_state
             rewrite_label = "Generate new draft with Claude" if has_draft else "Rewrite selected bullets with Claude"
             if st.button(
                 rewrite_label,
@@ -219,8 +239,7 @@ if result is not None:
                         st.session_state["rewrites"] = located
                         st.session_state["rewrite_revision"] = st.session_state.get("rewrite_revision", 0) + 1
                         st.session_state["included_rewrites"] = included
-                        st.session_state["draft_text"] = apply_rewrites(resume_text, included)
-                        st.session_state.pop("prepared_export", None)
+                        reset_draft(resume_text, included)
                         if len(located) < len(selected_bullets):
                             st.info("Some selected bullets had no rewrite and were kept as written.")
                 except AuthenticationError:
@@ -270,31 +289,35 @@ if rewrites:
 
     with st.container(key="rf-draft"):
         st.subheader("Review and edit your tailored CV")
-        editor_key = f"cv_editor_{revision}"
         if rebuild:
             st.session_state["included_rewrites"] = included
-            st.session_state["draft_text"] = apply_rewrites(resume_text, included)
-            st.session_state[editor_key] = st.session_state["draft_text"]
-            st.session_state.pop("prepared_export", None)
-        elif editor_key not in st.session_state:
-            st.session_state[editor_key] = st.session_state["draft_text"]
-        draft = st.text_area("Full CV", height=440, key=editor_key)
-        st.session_state["draft_text"] = draft
+            reset_draft(resume_text, included)
 
-        if st.button("Prepare Word download", type="primary", disabled=not draft.strip()):
-            try:
-                original_docx = upload[1] if upload and Path(upload[0]).suffix.lower() == ".docx" else None
-                document, used_template = build_tailored_docx(draft, original_docx)
-                st.session_state["prepared_export"] = (draft, document, original_docx is not None, used_template)
-            except Exception as exc:
-                st.session_state.pop("prepared_export", None)
-                st.error(f"Couldn't prepare the Word file: {exc}")
+        document = None
+        if original_docx is not None:
+            document = render_word_review(original_docx)
+        else:
+            editor_key = f"cv_editor_{revision}"
+            if rebuild or editor_key not in st.session_state:
+                st.session_state[editor_key] = st.session_state["draft_text"]
+            draft = st.text_area("Full CV", height=440, key=editor_key)
+            st.session_state["draft_text"] = draft
 
-        prepared = st.session_state.get("prepared_export")
-        if prepared and prepared[0] == draft:
-            _, document, had_template, used_template = prepared
-            if had_template and not used_template:
-                st.caption("The draft changes the CV’s line structure. This download uses a standard Word layout.")
+            if st.button("Prepare Word download", type="primary", disabled=not draft.strip()):
+                try:
+                    word_file, _ = build_tailored_docx(draft)
+                    st.session_state["prepared_export"] = (draft, word_file)
+                except Exception as exc:
+                    st.session_state.pop("prepared_export", None)
+                    st.error(f"Couldn't prepare the Word file: {exc}")
+
+            prepared = st.session_state.get("prepared_export")
+            if prepared and prepared[0] == draft:
+                document = prepared[1]
+            elif prepared:
+                st.caption("Prepare the Word download again to include your latest edits.")
+
+        if document is not None:
             stem = Path(upload[0]).stem if upload else "resume"
             role = re.sub(r"[^\w-]+", "-", job_title).strip("-")[:60]
             filename = f"{stem}_{role}_tailored.docx" if role else f"{stem}_tailored.docx"
@@ -305,6 +328,4 @@ if rewrites:
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 on_click="ignore",
             )
-        elif prepared:
-            st.caption("Prepare the Word download again to include your latest edits.")
 

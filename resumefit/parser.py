@@ -22,6 +22,13 @@ def docx_paragraphs(document):
             yield Paragraph(element, document)
 
 
+def read_docx_paragraphs(file_bytes: bytes) -> tuple:
+    """Read paragraph text in the same order used when updating the document."""
+    from docx import Document
+
+    return tuple(paragraph.text for paragraph in docx_paragraphs(Document(BytesIO(file_bytes))))
+
+
 def extract_text(file_name: str, file_bytes: bytes) -> str:
     """Extract text from a supported resume upload."""
     suffix = Path(file_name).suffix.lower()
@@ -37,10 +44,7 @@ def extract_text(file_name: str, file_bytes: bytes) -> str:
         reader = PdfReader(BytesIO(file_bytes))
         return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
 
-    from docx import Document
-
-    document = Document(BytesIO(file_bytes))
-    return "\n".join(paragraph.text for paragraph in docx_paragraphs(document))
+    return "\n".join(read_docx_paragraphs(file_bytes))
 
 
 def resume_bullet_text(line: str) -> str:
