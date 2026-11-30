@@ -70,7 +70,7 @@ def inject_ios_theme() -> None:
         }
 
         .rf-intro,
-        .st-key-rf-resume, .st-key-rf-role, .st-key-rf-report, .st-key-rf-bullets,
+        .st-key-rf-resume, .st-key-rf-role, .st-key-rf-report, .st-key-rf-bullets, .st-key-rf-draft,
         [data-testid="stExpander"] details {
             border: 1px solid var(--rf-rim);
             border-radius: 24px;
@@ -101,7 +101,7 @@ def inject_ios_theme() -> None:
             line-height: 1.55;
         }
 
-        :is(.st-key-rf-resume, .st-key-rf-role, .st-key-rf-report, .st-key-rf-bullets) {
+        :is(.st-key-rf-resume, .st-key-rf-role, .st-key-rf-report, .st-key-rf-bullets, .st-key-rf-draft) {
             padding: clamp(1rem, 2.5vw, 1.55rem);
         }
 

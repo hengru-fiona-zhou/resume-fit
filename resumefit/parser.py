@@ -5,6 +5,21 @@ from pathlib import Path
 
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+BULLET_PREFIX = "•●▪◦-*–— \t"
+
+
+def docx_paragraphs(document):
+    """Yield editable paragraphs, including those in tables, headers and footers."""
+    from docx.parts.hdrftr import FooterPart, HeaderPart
+    from docx.text.paragraph import Paragraph
+
+    related_parts = document.part.related_parts.values()
+    roots = [part.element for part in related_parts if isinstance(part, HeaderPart)]
+    roots.append(document.element.body)
+    roots.extend(part.element for part in related_parts if isinstance(part, FooterPart))
+    for root in roots:
+        for element in root.xpath(".//w:p"):
+            yield Paragraph(element, document)
 
 
 def extract_text(file_name: str, file_bytes: bytes) -> str:
@@ -25,18 +40,19 @@ def extract_text(file_name: str, file_bytes: bytes) -> str:
     from docx import Document
 
     document = Document(BytesIO(file_bytes))
-    paragraphs = [paragraph.text for paragraph in document.paragraphs]
-    for table in document.tables:
-        for row in table.rows:
-            paragraphs.append(" | ".join(cell.text for cell in row.cells))
-    return "\n".join(paragraphs).strip()
+    return "\n".join(paragraph.text for paragraph in docx_paragraphs(document))
+
+
+def resume_bullet_text(line: str) -> str:
+    """Strip the indentation and marker used in source lines."""
+    return line.strip().lstrip(BULLET_PREFIX).strip()
 
 
 def likely_resume_bullets(text: str) -> list:
     """Return lines that look like resume accomplishment bullets."""
     bullets = []
-    for raw_line in text.splitlines():
-        line = raw_line.strip().lstrip("•-*–— ").strip()
+    for raw_line in text.split("\n"):
+        line = resume_bullet_text(raw_line)
         if len(line.split()) >= 6 and len(line) <= 350:
             bullets.append(line)
     return bullets

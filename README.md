@@ -1,6 +1,6 @@
 # 🍀 ResumeFit
 
-ResumeFit helps you tailor an existing resume to a job description. It shows where your experience meets the listed requirements, highlights gaps, and lets you review Claude-assisted rewrites of selected bullets before exporting them to Word.
+ResumeFit helps you tailor an existing resume to a job description. It shows where your experience meets the listed requirements, highlights gaps, and applies Claude-assisted bullet rewrites to an editable copy of your full resume.
 
 **[Open the hosted app](https://fiona-resume-fit.streamlit.app/)** (private). The owner and invited viewers can open it after signing in. Anyone else who follows the link will see a Streamlit access page. To try the project without a hosting invitation, use the [local setup](#run-locally) if you have a copy of the source code.
 
@@ -8,7 +8,8 @@ ResumeFit helps you tailor an existing resume to a job description. It shows whe
 
 1. Paste the [sample resume](examples/sample_resume.txt) and [sample job description](examples/sample_job_description.txt) into ResumeFit.
 2. Click **Analyze match** to see 77% keyword coverage, with 5 of 6 required and 1 of 2 preferred requirements matched.
-3. With a Claude API key configured, select bullets to rewrite, compare the suggestions with the originals, and download a Word review document.
+3. With a Claude API key configured, select bullets and click **Rewrite selected bullets with Claude**. Suggestions with warnings start unchecked. Open **Compare rewrites with the originals** to change which suggestions go into the draft.
+4. Review and edit the full CV in the app, then click **Prepare Word download** and **Download tailored CV (.docx)**.
 
 ## Why this project exists
 
@@ -31,7 +32,7 @@ ResumeFit does **not** claim to reproduce an employer's applicant tracking syste
 - ranking of the most relevant existing resume bullets
 - optional Claude-assisted bullet rewriting
 - checks for newly introduced numbers and known skills
-- downloadable DOCX rewrite-review report
+- full-resume editing and tailored Word export
 - unit tests for matching and truthfulness checks
 
 ## Run locally
@@ -79,6 +80,7 @@ If the job description has only one category, that category receives the full we
 
 - Uploaded files are processed inside the running Streamlit session.
 - Resume and job-description text are sent to Anthropic only after the user explicitly clicks the Claude rewrite button.
+- Word uploads retain their original template for text edits that keep the existing line structure. PDF, text, and Word drafts with structural line changes use a standard Word layout.
 - Skill extraction is taxonomy-based and can miss unfamiliar terminology.
 - The rewrite validator catches obvious new numbers and known technical skills, not every possible factual change.
 - Every generated sentence must be reviewed by the candidate.
@@ -90,7 +92,7 @@ app.py                  Streamlit interface
 resumefit/analyzer.py   skill extraction, classification, and scoring
 resumefit/parser.py     PDF, DOCX, and TXT parsing
 resumefit/ai.py         Claude integration and rewrite validation
-resumefit/exporter.py   DOCX review export
+resumefit/exporter.py   full-resume draft and Word export
 tests/                  unit tests
 examples/               safe sample inputs
 ```
@@ -99,7 +101,6 @@ examples/               safe sample inputs
 
 - evaluate extraction against a labeled set of job descriptions;
 - allow users to edit the skill taxonomy in the interface;
-- preserve a selected resume template during export;
 - add semantic matching for related skills while keeping explanations visible;
 - compare original and tailored versions with a structured diff.
 

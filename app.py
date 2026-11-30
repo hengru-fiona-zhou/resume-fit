@@ -1,16 +1,19 @@
 """Streamlit interface for ResumeFit."""
 
 import os
+import re
+from collections import defaultdict, deque
 from hashlib import sha256
+from pathlib import Path
 
 import streamlit as st
 from anthropic import AuthenticationError
 
 from resumefit.ai import rewrite_bullets
 from resumefit.analyzer import analyze_match
-from resumefit.exporter import build_review_docx
+from resumefit.exporter import apply_rewrites, build_tailored_docx
 from resumefit.local_settings import forget_api_key, load_api_key, save_api_key
-from resumefit.parser import extract_text
+from resumefit.parser import extract_text, resume_bullet_text
 from resumefit.ui import inject_ios_theme, render_hero
 
 
@@ -116,26 +119,33 @@ with right:
         )
 
 
-def current_resume_text() -> str:
-    if uploaded_file is not None:
-        return extract_text(uploaded_file.name, uploaded_file.getvalue())
-    return pasted_resume.strip()
+upload = (uploaded_file.name, uploaded_file.getvalue()) if uploaded_file is not None else None
+inputs = (upload, pasted_resume.strip() if upload is None else "", job_description)
 
 
 if st.button("Analyze match", type="primary"):
     try:
-        resume_text = current_resume_text()
+        resume_text = extract_text(*upload) if upload else pasted_resume.strip()
+        resume_text = resume_text.replace("\r\n", "\n").replace("\r", "\n")
         result = analyze_match(resume_text, job_description)
         st.session_state["resume_text"] = resume_text
-        st.session_state["job_description"] = job_description
-        st.session_state["job_title"] = job_title
+        st.session_state["analysis_inputs"] = inputs
         st.session_state["analysis"] = result
+        st.session_state["analysis_revision"] = st.session_state.get("analysis_revision", 0) + 1
         st.session_state.pop("rewrites", None)
+        st.session_state.pop("draft_text", None)
+        st.session_state.pop("prepared_export", None)
     except Exception as exc:
         st.error(str(exc))
 
 result = st.session_state.get("analysis")
+if result is not None and inputs != st.session_state["analysis_inputs"]:
+    st.info("Click Analyze match to use the current resume and job description.")
+    st.stop()
+
 if result is not None:
+    resume_text = st.session_state["resume_text"]
+    analysis_revision = st.session_state["analysis_revision"]
     with st.container(key="rf-report"):
         st.subheader("Match report")
         score_col, required_col, preferred_col = st.columns([1, 1, 1])
@@ -172,22 +182,47 @@ if result is not None:
         if not result.relevant_bullets:
             st.info("No matching resume bullets were detected. Try pasting a text-based resume or expanding the skill taxonomy.")
         else:
-            selected_bullets = []
+            selected_bullets = {}
+            line_locations = defaultdict(deque)
+            for line_index, line in enumerate(resume_text.split("\n")):
+                line_locations[resume_bullet_text(line)].append(line_index)
+            duplicate_bullets = {bullet for bullet, positions in line_locations.items() if len(positions) > 1}
             for index, (bullet, skills) in enumerate(result.relevant_bullets):
+                line_index = line_locations[bullet].popleft()
                 label = "{}  ·  {}".format(bullet, ", ".join(skills))
-                if st.checkbox(label, value=index < 3, key="bullet_{}".format(index)):
-                    selected_bullets.append(bullet)
+                if bullet in duplicate_bullets:
+                    label += f"  ·  CV line {line_index + 1}"
+                if st.checkbox(label, value=index < 3, key=f"bullet_{analysis_revision}_{line_index}"):
+                    selected_bullets[line_index] = bullet
 
-            if st.button("Rewrite selected bullets with Claude", disabled=not bool(api_key.strip())):
+            has_draft = "draft_text" in st.session_state
+            rewrite_label = "Generate new draft with Claude" if has_draft else "Rewrite selected bullets with Claude"
+            if st.button(
+                rewrite_label,
+                disabled=not (api_key.strip() and selected_bullets),
+                help="A new draft replaces the current draft and its edits." if has_draft else None,
+            ):
                 try:
                     with st.spinner("Rewriting and checking for unsupported claims..."):
                         rewrites = rewrite_bullets(
                             api_key=api_key,
-                            resume_text=st.session_state["resume_text"],
-                            job_description=st.session_state["job_description"],
-                            bullets=selected_bullets,
+                            resume_text=resume_text,
+                            job_description=job_description,
+                            bullets=list(dict.fromkeys(selected_bullets.values())),
                         )
-                    st.session_state["rewrites"] = rewrites
+                    by_source = {item["source"]: item for item in rewrites if item["rewrite"].strip()}
+                    located = {index: by_source[bullet] for index, bullet in selected_bullets.items() if bullet in by_source}
+                    if not located:
+                        st.warning("Claude did not return a rewrite for the selected bullets. Try again.")
+                    else:
+                        included = {index: item["rewrite"] for index, item in located.items() if not item["warnings"]}
+                        st.session_state["rewrites"] = located
+                        st.session_state["rewrite_revision"] = st.session_state.get("rewrite_revision", 0) + 1
+                        st.session_state["included_rewrites"] = included
+                        st.session_state["draft_text"] = apply_rewrites(resume_text, included)
+                        st.session_state.pop("prepared_export", None)
+                        if len(located) < len(selected_bullets):
+                            st.info("Some selected bullets had no rewrite and were kept as written.")
                 except AuthenticationError:
                     if local_server:
                         st.error("Claude rejected the API key. Check or replace it in the sidebar.")
@@ -205,26 +240,71 @@ if result is not None:
 
 rewrites = st.session_state.get("rewrites")
 if rewrites:
-    st.subheader("Review every proposed change")
-    for index, item in enumerate(rewrites, start=1):
-        with st.expander("Suggestion {}".format(index), expanded=True):
-            st.write("**Original**")
-            st.write(item["source"])
-            st.write("**Proposed rewrite**")
-            st.write(item["rewrite"])
+    revision = st.session_state["rewrite_revision"]
+    applied = st.session_state["included_rewrites"]
+    flagged = sum(bool(item["warnings"]) for item in rewrites.values())
+    comparison = "Compare rewrites with the originals"
+    if flagged:
+        comparison += f" ({flagged} flagged)"
+    with st.expander(comparison):
+        st.caption(
+            "Suggestions with warnings start unchecked. "
+            "Rebuilding replaces any manual edits with the selected suggestions."
+        )
+        included = {}
+        for line_index, item in sorted(rewrites.items()):
+            before, after = st.columns(2)
+            with before:
+                st.markdown("**Original**")
+                st.text(item["source"])
+            with after:
+                st.markdown("**Suggested rewrite**")
+                st.text(item["rewrite"])
             if item.get("reason"):
-                st.caption(str(item["reason"]))
-            if item.get("warnings"):
-                for warning in item["warnings"]:
-                    st.warning(warning)
-            else:
-                st.success("No obvious new number or known skill was detected. You must still verify the wording.")
+                st.caption(item["reason"])
+            for warning in item["warnings"]:
+                st.warning(warning)
+            if st.checkbox("Use this rewrite", value=line_index in applied, key=f"include_{revision}_{line_index}"):
+                included[line_index] = item["rewrite"]
+        rebuild = st.button("Rebuild CV from selected rewrites", disabled=included == applied)
 
-    docx_bytes = build_review_docx(st.session_state.get("job_title", ""), rewrites)
-    st.download_button(
-        "Download rewrite review (.docx)",
-        data=docx_bytes,
-        file_name="resumefit_rewrite_review.docx",
-        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    )
+    with st.container(key="rf-draft"):
+        st.subheader("Review and edit your tailored CV")
+        editor_key = f"cv_editor_{revision}"
+        if rebuild:
+            st.session_state["included_rewrites"] = included
+            st.session_state["draft_text"] = apply_rewrites(resume_text, included)
+            st.session_state[editor_key] = st.session_state["draft_text"]
+            st.session_state.pop("prepared_export", None)
+        elif editor_key not in st.session_state:
+            st.session_state[editor_key] = st.session_state["draft_text"]
+        draft = st.text_area("Full CV", height=440, key=editor_key)
+        st.session_state["draft_text"] = draft
+
+        if st.button("Prepare Word download", type="primary", disabled=not draft.strip()):
+            try:
+                original_docx = upload[1] if upload and Path(upload[0]).suffix.lower() == ".docx" else None
+                document, used_template = build_tailored_docx(draft, original_docx)
+                st.session_state["prepared_export"] = (draft, document, original_docx is not None, used_template)
+            except Exception as exc:
+                st.session_state.pop("prepared_export", None)
+                st.error(f"Couldn't prepare the Word file: {exc}")
+
+        prepared = st.session_state.get("prepared_export")
+        if prepared and prepared[0] == draft:
+            _, document, had_template, used_template = prepared
+            if had_template and not used_template:
+                st.caption("The draft changes the CV’s line structure. This download uses a standard Word layout.")
+            stem = Path(upload[0]).stem if upload else "resume"
+            role = re.sub(r"[^\w-]+", "-", job_title).strip("-")[:60]
+            filename = f"{stem}_{role}_tailored.docx" if role else f"{stem}_tailored.docx"
+            st.download_button(
+                "Download tailored CV (.docx)",
+                data=document,
+                file_name=filename,
+                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                on_click="ignore",
+            )
+        elif prepared:
+            st.caption("Prepare the Word download again to include your latest edits.")
 
