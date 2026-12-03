@@ -7,8 +7,8 @@ textColor = "#000000"
 font = "sans serif"
 
 [[theme.fontFaces]]
-family = "Playwrite US Trad"
-url = "app/static/Playwrite-US-Trad.ttf"
+family = "Homemade Apple"
+url = "app/static/HomemadeApple-Regular.ttf"
 weight = 400
 
 [server]
