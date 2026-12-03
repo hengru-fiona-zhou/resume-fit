@@ -6,6 +6,14 @@ secondaryBackgroundColor = "#E5F2FA"
 textColor = "#000000"
 font = "sans serif"
 
+[[theme.fontFaces]]
+family = "Pacifico"
+url = "app/static/Pacifico-Regular.ttf"
+weight = 400
+
+[server]
+enableStaticServing = true
+
 [client]
 showErrorDetails = "stacktrace"
 

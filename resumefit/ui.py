@@ -82,14 +82,23 @@ def inject_ios_theme() -> None:
             margin-bottom: 1.25rem;
         }
 
-        .rf-intro h1 {
+        .rf-intro h1.rf-glass-title {
+            position: relative;
             margin: 0;
             padding: 0;
-            font-size: clamp(2.2rem, 4vw, 3.3rem);
-            font-weight: 700;
-            line-height: 1.08;
-            letter-spacing: -.012em;
+            font-family: "Pacifico", "SignPainter", "Brush Script MT", cursive;
+            font-size: clamp(2rem, 7vw, 4.35rem);
+            font-weight: 400;
+            line-height: 1.25;
+            letter-spacing: normal;
             color: var(--rf-focus);
+        }
+
+        .rf-glass-outline {
+            position: absolute;
+            inline-size: 0;
+            block-size: 0;
+            pointer-events: none;
         }
 
         @property --rf-light-x {
@@ -105,29 +114,30 @@ def inject_ios_theme() -> None:
         }
 
         @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-            .rf-intro .rf-glass-title {
+            .rf-intro h1.rf-glass-title {
                 --rf-light-x: 27%;
                 --rf-light-y: 26%;
                 width: fit-content;
-                padding: .04em .05em .08em;
-                margin: -.04em -.05em -.08em;
+                padding: .08em .14em .17em;
+                margin: -.08em -.14em -.17em;
                 background:
                     radial-gradient(
-                        ellipse 35% 85% at var(--rf-light-x) var(--rf-light-y),
-                        rgb(255 255 255 / .95), rgb(232 248 255 / .65) 34%, transparent 78%
+                        ellipse 37% 70% at var(--rf-light-x) var(--rf-light-y),
+                        #ffffff, #d6f0ff 42%, transparent 84%
                     ),
                     radial-gradient(
-                        ellipse 44% 60% at calc(100% - var(--rf-light-x)) 105%,
-                        rgb(202 238 255 / .88), transparent 84%
+                        ellipse 48% 48% at calc(100% - var(--rf-light-x)) 105%,
+                        var(--rf-mist), transparent 90%
                     ),
-                    linear-gradient(168deg, #6b8daf 12%, var(--rf-blue) 44%, #577ca8 83%);
+                    linear-gradient(155deg, var(--rf-mist) 13%, var(--rf-blue) 51%, #6289b7 91%);
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
                 filter:
-                    drop-shadow(0 -.5px .25px rgb(255 255 255 / .90))
-                    drop-shadow(0 .5px .3px rgb(53 87 125 / .60))
-                    drop-shadow(0 3px 4px rgb(45 81 124 / .22));
+                    url("#rf-glass-hollow")
+                    drop-shadow(0 -.45px .22px rgb(255 255 255 / .82))
+                    drop-shadow(.45px .9px .45px rgb(38 76 123 / .48))
+                    drop-shadow(.9px 2.4px 2.6px rgb(60 102 151 / .22));
                 transition: --rf-light-x 160ms ease-out, --rf-light-y 160ms ease-out;
             }
         }
@@ -137,7 +147,7 @@ def inject_ios_theme() -> None:
         }
 
         @media (forced-colors: active) {
-            .rf-intro .rf-glass-title { color: CanvasText; background: none; filter: none; }
+            .rf-intro h1.rf-glass-title { color: CanvasText; background: none; filter: none; }
         }
 
         .rf-intro p {
@@ -318,6 +328,12 @@ def inject_ios_theme() -> None:
 def render_hero() -> None:
     hero = """
         <section class="rf-intro">
+            <svg class="rf-glass-outline" width="0" height="0" aria-hidden="true" focusable="false">
+                <filter id="rf-glass-hollow" x="-15%" y="-25%" width="130%" height="150%">
+                    <feMorphology in="SourceAlpha" operator="erode" radius="1.7" result="inside"/>
+                    <feComposite in="SourceGraphic" in2="inside" operator="out"/>
+                </filter>
+            </svg>
             <h1 class="rf-glass-title">ResumeFit</h1>
             <p>Compare your resume with a job description and refine your most relevant experience.</p>
         </section>
