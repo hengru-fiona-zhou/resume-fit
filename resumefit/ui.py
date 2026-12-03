@@ -83,15 +83,17 @@ def inject_ios_theme() -> None:
         }
 
         .rf-intro h1.rf-glass-title {
-            position: relative;
-            margin: 0;
-            padding: 0;
+            width: fit-content;
+            padding: .08em .14em .17em;
+            margin: -.08em -.14em -.17em;
             font-family: "Pacifico", "SignPainter", "Brush Script MT", cursive;
             font-size: clamp(2rem, 7vw, 4.35rem);
             font-weight: 400;
             line-height: 1.25;
             letter-spacing: normal;
-            color: var(--rf-focus);
+            color: transparent;
+            -webkit-text-stroke: 1.4px #678fbc;
+            filter: drop-shadow(.8px 1.3px .9px rgb(60 102 151 / .32));
         }
 
         .rf-glass-outline {
@@ -114,12 +116,9 @@ def inject_ios_theme() -> None:
         }
 
         @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-            .rf-intro h1.rf-glass-title {
+            .rf-intro h1.rf-glass-title[data-glass-ready] {
                 --rf-light-x: 27%;
                 --rf-light-y: 26%;
-                width: fit-content;
-                padding: .08em .14em .17em;
-                margin: -.08em -.14em -.17em;
                 background:
                     radial-gradient(
                         ellipse 37% 70% at var(--rf-light-x) var(--rf-light-y),
@@ -133,6 +132,7 @@ def inject_ios_theme() -> None:
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
+                -webkit-text-stroke: 0;
                 filter:
                     url("#rf-glass-hollow")
                     drop-shadow(0 -.45px .22px rgb(255 255 255 / .82))
@@ -143,11 +143,17 @@ def inject_ios_theme() -> None:
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .rf-intro .rf-glass-title { transition: none; }
+            .rf-intro h1.rf-glass-title[data-glass-ready] { transition: none; }
         }
 
         @media (forced-colors: active) {
-            .rf-intro h1.rf-glass-title { color: CanvasText; background: none; filter: none; }
+            .rf-intro h1.rf-glass-title,
+            .rf-intro h1.rf-glass-title[data-glass-ready] {
+                color: CanvasText;
+                background: none;
+                -webkit-text-stroke: 0;
+                filter: none;
+            }
         }
 
         .rf-intro p {
@@ -328,12 +334,6 @@ def inject_ios_theme() -> None:
 def render_hero() -> None:
     hero = """
         <section class="rf-intro">
-            <svg class="rf-glass-outline" width="0" height="0" aria-hidden="true" focusable="false">
-                <filter id="rf-glass-hollow" x="-15%" y="-25%" width="130%" height="150%">
-                    <feMorphology in="SourceAlpha" operator="erode" radius="1.7" result="inside"/>
-                    <feComposite in="SourceGraphic" in2="inside" operator="out"/>
-                </filter>
-            </svg>
             <h1 class="rf-glass-title">ResumeFit</h1>
             <p>Compare your resume with a job description and refine your most relevant experience.</p>
         </section>
@@ -349,6 +349,18 @@ def render_hero() -> None:
             const hero = document.querySelector(".rf-intro");
             const title = hero?.querySelector(".rf-glass-title");
             if (!title || title.dataset.glassReady) return;
+
+            // Filter the joined letters as one shape so their connecting strokes have no seams.
+            const outline = new DOMParser().parseFromString(`
+                <svg xmlns="http://www.w3.org/2000/svg" class="rf-glass-outline"
+                     width="0" height="0" aria-hidden="true" focusable="false">
+                    <filter id="rf-glass-hollow" x="-15%" y="-25%" width="130%" height="150%">
+                        <feMorphology in="SourceAlpha" operator="erode" radius="1.7" result="inside"/>
+                        <feComposite in="SourceGraphic" in2="inside" operator="out"/>
+                    </filter>
+                </svg>
+            `, "image/svg+xml");
+            hero.prepend(document.importNode(outline.documentElement, true));
             title.dataset.glassReady = "true";
 
             const motion = matchMedia("(prefers-reduced-motion: reduce)");
