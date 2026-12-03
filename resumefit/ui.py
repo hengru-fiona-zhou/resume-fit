@@ -1,5 +1,7 @@
 """Visual styling for the Streamlit app."""
 
+from inspect import signature
+
 import streamlit as st
 
 
@@ -90,18 +92,52 @@ def inject_ios_theme() -> None:
             color: var(--rf-focus);
         }
 
+        @property --rf-light-x {
+            syntax: "<percentage>";
+            inherits: false;
+            initial-value: 27%;
+        }
+
+        @property --rf-light-y {
+            syntax: "<percentage>";
+            inherits: false;
+            initial-value: 26%;
+        }
+
         @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-            .rf-intro h1 {
+            .rf-intro .rf-glass-title {
+                --rf-light-x: 27%;
+                --rf-light-y: 26%;
                 width: fit-content;
                 padding: .04em .05em .08em;
                 margin: -.04em -.05em -.08em;
-                background: linear-gradient(180deg, #dbeeff 5%, var(--rf-blue) 54%, #5376a6 100%);
+                background:
+                    radial-gradient(
+                        ellipse 35% 85% at var(--rf-light-x) var(--rf-light-y),
+                        rgb(255 255 255 / .95), rgb(232 248 255 / .65) 34%, transparent 78%
+                    ),
+                    radial-gradient(
+                        ellipse 44% 60% at calc(100% - var(--rf-light-x)) 105%,
+                        rgb(202 238 255 / .88), transparent 84%
+                    ),
+                    linear-gradient(168deg, #6b8daf 12%, var(--rf-blue) 44%, #577ca8 83%);
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
-                -webkit-text-stroke: .7px var(--rf-focus);
-                filter: drop-shadow(0 2px 2px rgb(45 81 124 / .18));
+                filter:
+                    drop-shadow(0 -.5px .25px rgb(255 255 255 / .90))
+                    drop-shadow(0 .5px .3px rgb(53 87 125 / .60))
+                    drop-shadow(0 3px 4px rgb(45 81 124 / .22));
+                transition: --rf-light-x 160ms ease-out, --rf-light-y 160ms ease-out;
             }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .rf-intro .rf-glass-title { transition: none; }
+        }
+
+        @media (forced-colors: active) {
+            .rf-intro .rf-glass-title { color: CanvasText; background: none; filter: none; }
         }
 
         .rf-intro p {
@@ -280,12 +316,47 @@ def inject_ios_theme() -> None:
 
 
 def render_hero() -> None:
-    st.markdown(
-        """
+    hero = """
         <section class="rf-intro">
-            <h1>ResumeFit</h1>
+            <h1 class="rf-glass-title">ResumeFit</h1>
             <p>Compare your resume with a job description and refine your most relevant experience.</p>
         </section>
-        """,
-        unsafe_allow_html=True,
-    )
+    """
+    # Streamlit versions before 1.52 can still display the glass title.
+    if "unsafe_allow_javascript" not in signature(st.html).parameters:
+        st.html(hero)
+        return
+
+    st.html(hero + """
+        <script>
+        (() => {
+            const hero = document.querySelector(".rf-intro");
+            const title = hero?.querySelector(".rf-glass-title");
+            if (!title || title.dataset.glassReady) return;
+            title.dataset.glassReady = "true";
+
+            const motion = matchMedia("(prefers-reduced-motion: reduce)");
+            const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+            let frame = 0;
+
+            hero.addEventListener("pointermove", (event) => {
+                if (event.pointerType === "touch" || motion.matches) return;
+                cancelAnimationFrame(frame);
+                const { clientX, clientY } = event;
+                frame = requestAnimationFrame(() => {
+                    const box = title.getBoundingClientRect();
+                    const x = 100 * (clientX - box.left) / box.width;
+                    const y = 100 * (clientY - box.top) / box.height;
+                    title.style.setProperty("--rf-light-x", `${clamp(x, -8, 108)}%`);
+                    title.style.setProperty("--rf-light-y", `${clamp(y, 12, 86)}%`);
+                });
+            }, { passive: true });
+
+            hero.addEventListener("pointerleave", () => {
+                cancelAnimationFrame(frame);
+                title.style.removeProperty("--rf-light-x");
+                title.style.removeProperty("--rf-light-y");
+            });
+        })();
+        </script>
+    """, unsafe_allow_javascript=True)
