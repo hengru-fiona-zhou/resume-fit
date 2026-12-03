@@ -351,16 +351,26 @@ def render_hero() -> None:
             if (!title || title.dataset.glassReady) return;
 
             // Filter the joined letters as one shape so their connecting strokes have no seams.
-            const outline = new DOMParser().parseFromString(`
-                <svg xmlns="http://www.w3.org/2000/svg" class="rf-glass-outline"
-                     width="0" height="0" aria-hidden="true" focusable="false">
-                    <filter id="rf-glass-hollow" x="-15%" y="-25%" width="130%" height="150%">
-                        <feMorphology in="SourceAlpha" operator="erode" radius="1.7" result="inside"/>
-                        <feComposite in="SourceGraphic" in2="inside" operator="out"/>
-                    </filter>
-                </svg>
-            `, "image/svg+xml");
-            hero.prepend(document.importNode(outline.documentElement, true));
+            const svgElement = (name, attributes) => {
+                const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+                for (const [key, value] of Object.entries(attributes)) {
+                    element.setAttribute(key, value);
+                }
+                return element;
+            };
+            const outline = svgElement("svg", {
+                class: "rf-glass-outline", width: "0", height: "0",
+                "aria-hidden": "true", focusable: "false"
+            });
+            const filter = svgElement("filter", {
+                id: "rf-glass-hollow", x: "-15%", y: "-25%", width: "130%", height: "150%"
+            });
+            filter.append(
+                svgElement("feMorphology", {in: "SourceAlpha", operator: "erode", radius: "1.7", result: "inside"}),
+                svgElement("feComposite", {in: "SourceGraphic", in2: "inside", operator: "out"})
+            );
+            outline.append(filter);
+            hero.prepend(outline);
             title.dataset.glassReady = "true";
 
             const motion = matchMedia("(prefers-reduced-motion: reduce)");
