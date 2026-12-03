@@ -86,13 +86,13 @@ def inject_ios_theme() -> None:
             width: fit-content;
             padding: .08em .14em .17em;
             margin: -.08em -.14em -.17em;
-            font-family: "Pacifico", "SignPainter", "Brush Script MT", cursive;
-            font-size: clamp(2rem, 7vw, 4.35rem);
+            font-family: "Playwrite US Trad", "Apple Chancery", cursive;
+            font-size: clamp(1.75rem, 6.8vw, 4.1rem);
             font-weight: 400;
-            line-height: 1.25;
+            line-height: 1.42;
             letter-spacing: normal;
             color: transparent;
-            -webkit-text-stroke: 1.4px #678fbc;
+            -webkit-text-stroke: 1px #678fbc;
             filter: drop-shadow(.8px 1.3px .9px rgb(60 102 151 / .32));
         }
 
@@ -121,8 +121,8 @@ def inject_ios_theme() -> None:
                 --rf-light-y: 26%;
                 background:
                     radial-gradient(
-                        ellipse 37% 70% at var(--rf-light-x) var(--rf-light-y),
-                        #ffffff, #d6f0ff 42%, transparent 84%
+                        ellipse 29% 63% at var(--rf-light-x) var(--rf-light-y),
+                        #f5fbff, #c5e4f8 42%, transparent 84%
                     ),
                     radial-gradient(
                         ellipse 48% 48% at calc(100% - var(--rf-light-x)) 105%,
@@ -136,8 +136,8 @@ def inject_ios_theme() -> None:
                 filter:
                     url("#rf-glass-hollow")
                     drop-shadow(0 -.45px .22px rgb(255 255 255 / .82))
-                    drop-shadow(.45px .9px .45px rgb(38 76 123 / .48))
-                    drop-shadow(.9px 2.4px 2.6px rgb(60 102 151 / .22));
+                    drop-shadow(.4px .75px .4px rgb(38 76 123 / .38))
+                    drop-shadow(.8px 1.8px 2px rgb(60 102 151 / .18));
                 transition: --rf-light-x 160ms ease-out, --rf-light-y 160ms ease-out;
             }
         }
@@ -366,7 +366,7 @@ def render_hero() -> None:
                 id: "rf-glass-hollow", x: "-15%", y: "-25%", width: "130%", height: "150%"
             });
             filter.append(
-                svgElement("feMorphology", {in: "SourceAlpha", operator: "erode", radius: "1.7", result: "inside"}),
+                svgElement("feMorphology", {in: "SourceAlpha", operator: "erode", radius: "1.15", result: "inside"}),
                 svgElement("feComposite", {in: "SourceGraphic", in2: "inside", operator: "out"})
             );
             outline.append(filter);
