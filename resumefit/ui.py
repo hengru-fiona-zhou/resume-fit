@@ -4,7 +4,7 @@ import streamlit as st
 
 
 def inject_ios_theme() -> None:
-    """Place translucent surfaces over a continuous dusk-sky gradient."""
+    """Set the mist-blue glass theme for ResumeFit."""
     st.markdown(
         """
         <style>
@@ -12,29 +12,24 @@ def inject_ios_theme() -> None:
             color-scheme: light;
             --rf-font: -apple-system, BlinkMacSystemFont, "SF Pro Text",
                 "Helvetica Neue", system-ui, sans-serif;
-            --rf-ink: #2e2733;
-            --rf-muted: #554659;
-            --rf-lavender: #e7d5f1;
-            --rf-pink: #f2d2e4;
-            --rf-focus: #79528d;
-            --rf-edge: rgba(82, 52, 90, .24);
-            --rf-glass: rgba(255, 255, 255, .20);
-            --rf-rim: rgba(255, 255, 255, .56);
-            --rf-sheen: inset 0 1px 0 rgba(255, 255, 255, .36);
-            --rf-shadow: 0 8px 24px rgba(66, 42, 79, .07);
+            --rf-ink: #000000;
+            --rf-muted: #33475c;
+            --rf-mist: #BFDDF0;
+            --rf-blue: #88A8D9;
+            --rf-focus: #395b85;
+            --rf-edge: rgb(43 81 117 / .28);
+            --rf-glass: linear-gradient(155deg, rgb(255 255 255 / .55), rgb(255 255 255 / .20));
+            --rf-rim: rgb(255 255 255 / .78);
+            --rf-sheen: inset 0 1px 0 rgb(255 255 255 / .70);
+            --rf-shadow: 0 8px 24px rgb(35 73 105 / .10);
         }
 
         .stApp {
             font-family: var(--rf-font);
             color: var(--rf-ink);
-            background: linear-gradient(
-                164deg,
-                #e5dbf1 0%,
-                #e6daf0 27%,
-                #e8d4df 53%,
-                #f3dcdf 76%,
-                #f6dfdd 100%
-            );
+            background:
+                radial-gradient(ellipse at 12% 4%, rgb(247 252 255 / .92), transparent 57%),
+                linear-gradient(158deg, #e5f4fb 0%, var(--rf-mist) 58%, #dbeaf9 100%);
             background-attachment: fixed;
         }
 
@@ -74,7 +69,7 @@ def inject_ios_theme() -> None:
         [data-testid="stExpander"] details {
             border: 1px solid var(--rf-rim);
             border-radius: 24px;
-            background-color: var(--rf-glass);
+            background: var(--rf-glass);
             box-shadow: var(--rf-sheen), var(--rf-shadow);
             -webkit-backdrop-filter: blur(14px);
             backdrop-filter: blur(14px);
@@ -92,6 +87,21 @@ def inject_ios_theme() -> None:
             font-weight: 700;
             line-height: 1.08;
             letter-spacing: -.05em;
+            color: var(--rf-focus);
+        }
+
+        @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+            .rf-intro h1 {
+                width: fit-content;
+                padding: .04em .05em .08em;
+                margin: -.04em -.05em -.08em;
+                background: linear-gradient(180deg, #dbeeff 5%, var(--rf-blue) 54%, #5376a6 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                -webkit-text-stroke: 1px var(--rf-focus);
+                filter: drop-shadow(0 2px 2px rgb(45 81 124 / .18));
+            }
         }
 
         .rf-intro p {
@@ -107,11 +117,11 @@ def inject_ios_theme() -> None:
 
         [data-testid="stHorizontalBlock"]:has(.st-key-rf-resume) { gap: 1.25rem; }
 
-        :is([data-baseweb="input"], [data-baseweb="textarea"],
+        :is([data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div,
             [data-testid="stFileUploaderDropzone"]) {
             border: 1px solid var(--rf-edge);
             border-radius: 16px;
-            background: rgba(255, 255, 255, .12);
+            background: rgb(255 255 255 / .30);
             box-shadow: var(--rf-sheen);
         }
 
@@ -127,10 +137,10 @@ def inject_ios_theme() -> None:
 
         :is([data-baseweb="input"], [data-baseweb="textarea"]):focus-within {
             border-color: var(--rf-focus);
-            box-shadow: 0 0 0 3px var(--rf-lavender);
+            box-shadow: 0 0 0 3px rgb(136 168 217 / .45);
         }
 
-        :is([data-testid="stButton"], [data-testid="stDownloadButton"],
+        :is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"],
             [data-testid="stFileUploaderDropzone"]) button {
             max-width: 100%;
             padding-inline: 1rem;
@@ -142,16 +152,17 @@ def inject_ios_theme() -> None:
             box-shadow: var(--rf-sheen);
         }
 
-        [data-testid="stButton"] button[kind="primary"] {
+        :is([data-testid="stButton"], [data-testid="stFormSubmitButton"]) button[kind="primary"],
+        [data-testid="stDownloadButton"] button {
             min-height: 2.75rem;
-            background: var(--rf-lavender);
-            border-color: rgba(121, 82, 141, .32);
+            background: linear-gradient(165deg, #d6e8fb, var(--rf-blue));
+            border-color: var(--rf-edge);
         }
 
-        :is([data-testid="stButton"], [data-testid="stDownloadButton"],
+        :is([data-testid="stButton"], [data-testid="stDownloadButton"], [data-testid="stFormSubmitButton"],
             [data-testid="stFileUploaderDropzone"]) button:not(:disabled):hover {
-            background: var(--rf-pink);
-            border-color: rgba(156, 102, 123, .28);
+            background: var(--rf-mist);
+            border-color: var(--rf-focus);
             color: var(--rf-ink);
         }
 
@@ -207,7 +218,7 @@ def inject_ios_theme() -> None:
         [data-baseweb="tab"][aria-selected="true"] {
             background: rgba(255, 255, 255, .50);
             color: var(--rf-ink);
-            box-shadow: 0 1px 5px rgba(84, 47, 91, .14);
+            box-shadow: 0 1px 5px rgb(35 73 105 / .16);
         }
 
         [data-baseweb="tab-highlight"],
@@ -227,7 +238,7 @@ def inject_ios_theme() -> None:
             border-radius: 12px;
         }
 
-        [data-testid="stCheckbox"]:hover { background: rgba(231, 213, 241, .4); }
+        [data-testid="stCheckbox"]:hover { background: rgb(136 168 217 / .20); }
 
         [data-testid="stAlert"] [data-baseweb="notification"] { border-radius: 14px; }
 
