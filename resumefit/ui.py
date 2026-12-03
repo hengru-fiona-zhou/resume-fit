@@ -86,7 +86,7 @@ def inject_ios_theme() -> None:
             font-size: clamp(2.2rem, 4vw, 3.3rem);
             font-weight: 700;
             line-height: 1.08;
-            letter-spacing: -.05em;
+            letter-spacing: -.012em;
             color: var(--rf-focus);
         }
 
@@ -99,7 +99,7 @@ def inject_ios_theme() -> None:
                 -webkit-background-clip: text;
                 background-clip: text;
                 color: transparent;
-                -webkit-text-stroke: 1px var(--rf-focus);
+                -webkit-text-stroke: .7px var(--rf-focus);
                 filter: drop-shadow(0 2px 2px rgb(45 81 124 / .18));
             }
         }
